@@ -64,3 +64,8 @@
     新增 `app.yml`（push browser/** 触发，下载最新 engine-* 资产 → build-app.sh --no-signing → create-ipa.sh --trollstore → artifact ChatGPTGecko-TrollStore）。
     app 层：`browser/Reynard/Client/AppMode.swift`（homeURL）、TabManager.createInitialTab 启动直接开 chatgpt.com；bundle id 全改 com.blingicey.ChatGPTGecko（.Helper/.OpenIn），显示名 ChatGPT Gecko。地址栏/标签栏暂未隐藏（v0.2 再做）。
     engine 首跑 run 47487720883（macos-26，上限 6 小时）。Gecko 补丁或 release.txt 变了才需要重跑 engine。
+- 2026-12-05：用户要 Claude 也做两种引擎（参考 mgefimov/claude-legacy-ios：WKWebView + PoomSmart/Polyfills 注入 + 运行时 JS 转译器，主要为 iOS 15；16.4+ 的 claude.ai 原生可跑）。
+  - Claude WebKit：公开仓库 blingicey/claude-web16，本地 `D:\AI\claude\web16`（复制本仓库代码，home=claude.ai，bundle id com.blingicey.claudeweb16，名称 Claude Web），首次构建成功，ipa 已发用户。
+  - Claude Gecko：同一个 chatgpt-gecko16 仓库一次构建出两个包。AppMode 从 Info.plist `AppModeHomeURL` 读首页；create-ipa.sh 读环境变量 APP_ID/APP_NAME/HOME_URL/OUTPUT_PREFIX，改 bundle id/名称/首页并按 APP_ID 生成临时 entitlements 再 ldid 签。
+    产物：ChatGPTGecko-TrollStore.tipa（com.blingicey.ChatGPTGecko）、ClaudeGecko-TrollStore.tipa（com.blingicey.ClaudeGecko）。
+  - 两个 WebKit 壳暂不加 Polyfills/转译器，等真机报错再加。
