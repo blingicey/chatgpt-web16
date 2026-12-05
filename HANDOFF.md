@@ -73,3 +73,8 @@
   WKContentRuleList 拦第三方统计监控（Datadog/Sentry/Segment/GA/Amplitude/Mixpanel/Hotjar/Intercom 等，**不拦 Statsig 等功能开关**）；注入 CSS 去 backdrop-filter、去点按高亮/链接长按菜单、overscroll none；viewport 禁缩放；
   WKAppBoundDomains 开 Service Worker；启动遮罩到首帧；关回弹/链接预览/Safe Browsing；三指长按 0.8 秒菜单（刷新/回首页/开关加速优化/清缓存保留登录）。
   构建成功，ChatGPTWeb-v0.2.ipa / ClaudeWeb-v0.2.ipa 已发用户，待真机反馈。去掉了全局 transition 改写（会让 transitionend 不触发、弹窗卡住）。
+
+## 2026-12-05 v0.3
+- 用户反馈 v0.2 两个 App 真机打开都黑屏。云端模拟器（iOS 18.5）测试正常加载 chatgpt.com（simtest workflow 截图），所以是真机才有的问题。
+- v0.3：屏幕上显示加载诊断（启动/规则/连接/收到页面/完成/出错码/网页进程崩溃次数），网页进程崩溃最多重开 3 次；加 app.entitlements（application-identifier、team-identifier、get-task-allow）。等用户截图诊断信息。
+- 安装包同时放 G:\내 드라이브\ChatGPT_Claude_iOS16封装_20261205
