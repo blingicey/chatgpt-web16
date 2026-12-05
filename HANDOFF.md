@@ -69,3 +69,7 @@
   - Claude Gecko：同一个 chatgpt-gecko16 仓库一次构建出两个包。AppMode 从 Info.plist `AppModeHomeURL` 读首页；create-ipa.sh 读环境变量 APP_ID/APP_NAME/HOME_URL/OUTPUT_PREFIX，改 bundle id/名称/首页并按 APP_ID 生成临时 entitlements 再 ldid 签。
     产物：ChatGPTGecko-TrollStore.tipa（com.blingicey.ChatGPTGecko）、ClaudeGecko-TrollStore.tipa（com.blingicey.ClaudeGecko）。
   - 两个 WebKit 壳暂不加 Polyfills/转译器，等真机报错再加。
+- 2026-12-05：用户明确：不要 iOS 15 兼容，目标是「像 App 一样流畅」。WebKit 壳 v0.2（两个仓库同一份 App.swift，站点差异放 Info.plist：AppHomeURL / AppInternalSuffixes / WKAppBoundDomains）：
+  WKContentRuleList 拦第三方统计监控（Datadog/Sentry/Segment/GA/Amplitude/Mixpanel/Hotjar/Intercom 等，**不拦 Statsig 等功能开关**）；注入 CSS 去 backdrop-filter、去点按高亮/链接长按菜单、overscroll none；viewport 禁缩放；
+  WKAppBoundDomains 开 Service Worker；启动遮罩到首帧；关回弹/链接预览/Safe Browsing；三指长按 0.8 秒菜单（刷新/回首页/开关加速优化/清缓存保留登录）。
+  构建成功，ChatGPTWeb-v0.2.ipa / ClaudeWeb-v0.2.ipa 已发用户，待真机反馈。去掉了全局 transition 改写（会让 transitionend 不触发、弹窗卡住）。
