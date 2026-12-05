@@ -9,8 +9,8 @@
 	<key>CFBundleDisplayName</key><string>ChatGPT Web</string>
 	<key>CFBundlePackageType</key><string>APPL</string>
 	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
-	<key>CFBundleShortVersionString</key><string>0.1</string>
-	<key>CFBundleVersion</key><string>1</string>
+	<key>CFBundleShortVersionString</key><string>0.2</string>
+	<key>CFBundleVersion</key><string>2</string>
 	<key>CFBundleSupportedPlatforms</key><array><string>iPhoneOS</string></array>
 	<key>DTPlatformName</key><string>iphoneos</string>
 	<key>MinimumOSVersion</key><string>16.0</string>
@@ -26,5 +26,8 @@
 	<key>NSCameraUsageDescription</key><string>拍照上传给 ChatGPT 需要使用相机。</string>
 	<key>NSPhotoLibraryUsageDescription</key><string>从相册选择图片上传给 ChatGPT。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key><string>保存 ChatGPT 生成的图片到相册。</string>
+	<key>AppHomeURL</key><string>https://chatgpt.com/</string>
+	<key>AppInternalSuffixes</key><array><string>chatgpt.com</string><string>openai.com</string><string>oaistatic.com</string><string>oaiusercontent.com</string><string>auth0.com</string><string>apple.com</string><string>microsoftonline.com</string><string>live.com</string><string>microsoft.com</string><string>google.com</string><string>cloudflare.com</string></array>
+	<key>WKAppBoundDomains</key><array><string>chatgpt.com</string><string>openai.com</string><string>oaistatic.com</string><string>oaiusercontent.com</string></array>
 </dict>
 </plist>
