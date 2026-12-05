@@ -82,3 +82,7 @@
 ## v0.4
 - v0.3 真机 ChatGPT 能加载并登录（黑屏已解决，推测是签名缺 application-identifier 或深色+未加载）。问题：页面压到状态栏；Claude 谷歌登录失败。
 - v0.4：webView 限定在安全区，状态栏/底部条颜色跟随网页 themeColor；window.open 改为真正弹出子窗口（PopupController），谷歌登录可回传。待真机验证。
+
+## v0.5 图标
+- 用户要求：官方图标 + 角标，WebKit 版标 Safari，Gecko 版标火狐。脚本 D:\AI\chatgpt\icons\make_icons.py（源图 src\：ChatGPT/Claude/Firefox 取自 App Store iTunes lookup 1024 图，Safari 取自 en.wikipedia Safari_Liquid_Glass_icon.png 200px）。
+- WebKit：Resources\icons\ 散装 PNG + CFBundleIconFiles（不写 CFBundleIconName）。Gecko：tools\release\icons\<变体>\，create-ipa.sh 用 ICON_DIR 覆盖并改 Info.plist。
