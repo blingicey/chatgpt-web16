@@ -57,3 +57,10 @@
     其 CI 在 macos-26 + Xcode 26.6 上从源码编 Gecko（sccache 缓存），之后 xcodebuild 编 browser/Reynard.xcodeproj，再用 tools/release/create-ipa.sh --trollstore 打包。
     做法：fork → 改 app 层成「单站模式」（启动即 chatgpt.com、隐藏地址栏/标签栏、非 chatgpt 域外链交给 Safari），引擎和 JIT/Helper 扩展不动。fork 必须保持 GPL-3.0。首次编 Gecko 预计数小时（GitHub 单个 job 上限 6 小时）。
   - B 的零成本验证：先装官方 Reynard-TrollStore.tipa，打开 chatgpt.com 和 Safari 比较流畅度，确认值得做再 fork。
+- 2026-12-05：用户同意建仓库。
+  - A：公开仓库 blingicey/chatgpt-web16 已推送，build-ipa 首次构建成功（29 秒），ipa 已下载到 `out\ChatGPTWeb.ipa`（29 KB）并发给用户，待真机验证。
+  - B：fork 为 blingicey/chatgpt-gecko16，本地 `D:\AI\chatgpt\gecko16`（upstream = minh-ton/reynard-browser）。改动：
+    删除上游 4 个 workflow；新增 `engine.yml`（手动触发，编 Gecko + idevice，打包 dist/bin+dist/include(-h 解引用)+default-theme+libidevice_ffi.a 为 engine.tar.zst，发 prerelease `engine-<firefox tag>-<sha>`）；
+    新增 `app.yml`（push browser/** 触发，下载最新 engine-* 资产 → build-app.sh --no-signing → create-ipa.sh --trollstore → artifact ChatGPTGecko-TrollStore）。
+    app 层：`browser/Reynard/Client/AppMode.swift`（homeURL）、TabManager.createInitialTab 启动直接开 chatgpt.com；bundle id 全改 com.blingicey.ChatGPTGecko（.Helper/.OpenIn），显示名 ChatGPT Gecko。地址栏/标签栏暂未隐藏（v0.2 再做）。
+    engine 首跑 run 47487720883（macos-26，上限 6 小时）。Gecko 补丁或 release.txt 变了才需要重跑 engine。
