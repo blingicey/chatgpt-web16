@@ -51,3 +51,9 @@
   `Sources/App.swift`（全屏 WKWebView、Safari UA 按系统版本生成、default 数据存储、麦克风/相机自动放行、target=_blank、外链 SFSafariViewController、左右滑返回、16.4+ isInspectable 方便远程调试）、
   `Resources/Info.plist`（bundle id com.blingicey.chatgptweb16、min 16.0、权限文案）、`tools/build.sh`（swiftc 直接编，无 xcodeproj，ad-hoc 签名打 ipa）、`.github/workflows/build.yml`（push 即构建，artifact ChatGPTWeb-ipa）。
   下一步：用户同意后建公开仓库 blingicey/chatgpt-web16 → 推送 → 云端出 ipa → TrollStore 装。
+- 2026-12-05：用户反馈 iOS 16 Safari 打开 chatgpt.com 不流畅 → 要求做**两种引擎**对比：
+  - A = WebKit 壳（本仓库现有代码，引擎同 Safari，流畅度不会比 Safari 好）。
+  - B = Gecko 壳：基于 minh-ton/reynard-browser（GPL-3.0，Gecko 不依赖 BrowserEngineKit，支持 iOS 13+；TrollStore 版 iOS 14–16.6.1 自动开 JIT）。最新 release 0.23.3（2026-11-29），有 Reynard-TrollStore.tipa（约 115 MB）。
+    其 CI 在 macos-26 + Xcode 26.6 上从源码编 Gecko（sccache 缓存），之后 xcodebuild 编 browser/Reynard.xcodeproj，再用 tools/release/create-ipa.sh --trollstore 打包。
+    做法：fork → 改 app 层成「单站模式」（启动即 chatgpt.com、隐藏地址栏/标签栏、非 chatgpt 域外链交给 Safari），引擎和 JIT/Helper 扩展不动。fork 必须保持 GPL-3.0。首次编 Gecko 预计数小时（GitHub 单个 job 上限 6 小时）。
+  - B 的零成本验证：先装官方 Reynard-TrollStore.tipa，打开 chatgpt.com 和 Safari 比较流畅度，确认值得做再 fork。
