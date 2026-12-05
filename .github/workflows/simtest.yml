@@ -1,0 +1,49 @@
+# Run the app in an iOS simulator, screenshot it and dump its logs (debug black screen).
+name: simtest
+on:
+  workflow_dispatch:
+jobs:
+  sim:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build for simulator
+        run: |
+          set -e
+          APP=build/ChatGPTWeb.app
+          mkdir -p "$APP"
+          xcrun -sdk iphonesimulator swiftc -target arm64-apple-ios16.0-simulator -Onone -g \
+            -parse-as-library Sources/*.swift -o "$APP/ChatGPTWeb"
+          cp Resources/Info.plist "$APP/Info.plist"
+          plutil -replace CFBundleSupportedPlatforms -json '["iPhoneSimulator"]' "$APP/Info.plist"
+          plutil -replace DTPlatformName -string iphonesimulator "$APP/Info.plist"
+          codesign -f -s - "$APP"
+      - name: Boot simulator
+        run: |
+          set -e
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys;d=json.load(sys.stdin)["devices"];print([x["udid"] for k,v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")][0])')
+          echo "UDID=$UDID" >> $GITHUB_ENV
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Run (light + dark)
+        run: |
+          set -x
+          mkdir -p shots
+          xcrun simctl install "$UDID" build/ChatGPTWeb.app
+          for mode in light dark; do
+            xcrun simctl ui "$UDID" appearance $mode
+            xcrun simctl terminate "$UDID" com.blingicey.chatgptweb16 || true
+            xcrun simctl launch --console-pty "$UDID" com.blingicey.chatgptweb16 > shots/console-$mode.txt 2>&1 &
+            for t in 3 10 25; do sleep $([ $t = 3 ] && echo 3 || echo 8); xcrun simctl io "$UDID" screenshot shots/$mode-$t.png; done
+            sleep 7; xcrun simctl io "$UDID" screenshot shots/$mode-32.png
+            kill %1 || true
+          done
+          xcrun simctl spawn "$UDID" log show --last 3m --style compact \
+            --predicate 'process == "ChatGPTWeb" OR process CONTAINS "WebContent" OR process CONTAINS "Networking"' > shots/log.txt || true
+          ls ~/Library/Logs/DiagnosticReports > shots/crashes.txt 2>&1 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: simtest
+          path: shots
