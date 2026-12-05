@@ -8,6 +8,6 @@ xcrun -sdk iphoneos swiftc -target arm64-apple-ios16.0 -O \
   -parse-as-library Sources/*.swift -o "$APP/ChatGPTWeb"
 cp Resources/Info.plist "$APP/Info.plist"
 plutil -lint "$APP/Info.plist"
-codesign -f -s - "$APP"
+codesign -f -s - --entitlements Resources/app.entitlements "$APP"
 (cd build && zip -qry ChatGPTWeb.ipa Payload)
 ls -la build/ChatGPTWeb.ipa
