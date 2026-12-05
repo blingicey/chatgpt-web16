@@ -78,3 +78,7 @@
 - 用户反馈 v0.2 两个 App 真机打开都黑屏。云端模拟器（iOS 18.5）测试正常加载 chatgpt.com（simtest workflow 截图），所以是真机才有的问题。
 - v0.3：屏幕上显示加载诊断（启动/规则/连接/收到页面/完成/出错码/网页进程崩溃次数），网页进程崩溃最多重开 3 次；加 app.entitlements（application-identifier、team-identifier、get-task-allow）。等用户截图诊断信息。
 - 安装包同时放 G:\내 드라이브\ChatGPT_Claude_iOS16封装_20261205
+
+## v0.4
+- v0.3 真机 ChatGPT 能加载并登录（黑屏已解决，推测是签名缺 application-identifier 或深色+未加载）。问题：页面压到状态栏；Claude 谷歌登录失败。
+- v0.4：webView 限定在安全区，状态栏/底部条颜色跟随网页 themeColor；window.open 改为真正弹出子窗口（PopupController），谷歌登录可回传。待真机验证。
