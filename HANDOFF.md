@@ -1,0 +1,53 @@
+# ChatGPT 网页版封装 App（iOS 16）交接文档（2026-12-05）
+
+## 目标
+做一个 iOS 16 能装的原生壳 App，内嵌 chatgpt.com 网页版（WKWebView），补上网页在 App 里缺的原生能力，体验尽量接近官方 App。
+与「官方 App 兼容层」路线（`D:\AI\chatgpt\compat16`，见其 HANDOFF.md）**并行**，互不依赖。
+
+## 为什么值得做
+- 兼容层路线要逐个回填 iOS 17/18 API，进度慢、后续功能页还会继续碰新 API。
+- 网页版由 OpenAI 服务器更新，功能基本全（对话、GPTs、项目、Canvas、图片、语音、文件、搜索、记忆等），只需要 iOS 16 WebKit 能跑。
+- 壳 App 代码量小，云端构建一次几分钟。
+
+## 第 0 步：零成本可行性验证（先做）
+在用户的 iOS 16 真机 **Safari** 里直接打开 https://chatgpt.com ：
+1. 能否登录（建议用邮箱密码或 Apple 登录先试）；
+2. 能否正常对话、上传图片/文件、语音输入（麦克风按钮）、高级语音（实时语音，WebRTC）；
+3. 有无「浏览器不受支持」提示、白屏、某功能报错。
+记录 iOS 小版本号（16.x）。Safari 能跑的，WKWebView 基本也能跑；Safari 都不行的，要靠注入 polyfill（见下）或放弃该功能。
+
+## 技术方案
+- **语言/框架**：Swift + UIKit（或 SwiftUI 但只用 iOS 16 API），部署目标 iOS 16.0。
+- **核心**：一个全屏 WKWebView，`WKWebsiteDataStore.default()`（持久化 cookie/登录态），User-Agent 用 iOS Safari 的 UA（避免被识别成内嵌 WebView）。
+- **需要原生补的能力**（按优先级）：
+  1. 登录：Google 登录会拒绝内嵌 WebView（disallowed_useragent）→ 拦截 accounts.google.com 等 OAuth 跳转，改用 `ASWebAuthenticationSession`，回调后把 cookie 同步回 WKWebView；Apple/Microsoft/邮箱登录先测能否直接在 WebView 内完成。
+  2. 麦克风/摄像头权限：Info.plist 加 NSMicrophoneUsageDescription / NSCameraUsageDescription；实现 `WKUIDelegate` 的 `requestMediaCapturePermissionFor`（iOS 15+）直接放行。
+  3. 文件/照片上传：`<input type=file>` WKWebView 原生支持，确认相册、相机、文件 App 三个来源都可用。
+  4. 下载/导出：`WKDownloadDelegate`（iOS 14.5+）→ 存到文件 App 或弹分享面板。
+  5. 新窗口/外链：`createWebViewWith` 处理 target=_blank；非 chatgpt.com 链接用 SFSafariViewController 打开。
+  6. 体验：键盘弹出不遮输入框、安全区适配、下拉刷新、左右滑返回（`allowsBackForwardNavigationGestures`）、深色模式跟随、启动页。
+  7. 可选：分享扩展（把文字/图片发给 ChatGPT）、主屏快捷操作、通用链接打开 App。网页推送通知在 WKWebView 里不可用，先不做。
+- **兼容补丁**：若 chatgpt.com 用到 iOS 16 WebKit 没有的 JS/CSS 特性，用 `WKUserScript` 在 documentStart 注入 polyfill（先查控制台报错再补，用 Safari 远程调试：Mac Safari → 开发 → 设备）。
+
+## 构建与安装
+- 沿用兼容层路线的做法：GitHub Actions macOS runner 云端构建（公开仓库免费额度），产出未签名 ipa → 用户按以往方式安装（与 compat16 相同，安装方式见其 HANDOFF.md）。
+- 建议新开公开仓库（例如 `blingicey/chatgpt-web16`）；**建仓、推送前先征得用户同意**。
+- 本地工作目录：`D:\AI\chatgpt\web16\`（按习惯工作文件都放 D 盘）。
+
+## 约定（与用户的习惯）
+- 聊天回复用中文、简洁；本机命令用 PowerShell 7；工作目录放 D 盘。
+- 方向明确就连续做，只有硬阻塞才停下汇报；停止烧钱的长任务（云端构建等）前先问。
+- 提交信息末尾带 Co-Authored-By 行，不写模型 ID。
+
+## 建议顺序
+1. 第 0 步真机 Safari 验证 → 把结果写回本文档。
+2. 最小壳：WKWebView + Safari UA + 持久化登录 + 麦克风/文件权限 → 云端出 ipa → 真机装上验证登录和对话。
+3. 补 Google 登录（ASWebAuthenticationSession）、下载、外链、键盘/安全区。
+4. 有余力再做分享扩展、快捷操作、polyfill。
+
+## 进度记录
+- 2026-12-05：建立本文档，尚未开工。
+- 2026-12-05：第 0 步交给用户真机 Safari 验证（待回填结果）。最小壳代码已写好（本地 git，未建远程仓库）：
+  `Sources/App.swift`（全屏 WKWebView、Safari UA 按系统版本生成、default 数据存储、麦克风/相机自动放行、target=_blank、外链 SFSafariViewController、左右滑返回、16.4+ isInspectable 方便远程调试）、
+  `Resources/Info.plist`（bundle id com.blingicey.chatgptweb16、min 16.0、权限文案）、`tools/build.sh`（swiftc 直接编，无 xcodeproj，ad-hoc 签名打 ipa）、`.github/workflows/build.yml`（push 即构建，artifact ChatGPTWeb-ipa）。
+  下一步：用户同意后建公开仓库 blingicey/chatgpt-web16 → 推送 → 云端出 ipa → TrollStore 装。
