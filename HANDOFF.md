@@ -86,3 +86,25 @@
 ## v0.5 图标
 - 用户要求：官方图标 + 角标，WebKit 版标 Safari，Gecko 版标火狐。脚本 D:\AI\chatgpt\icons\make_icons.py（源图 src\：ChatGPT/Claude/Firefox 取自 App Store iTunes lookup 1024 图，Safari 取自 en.wikipedia Safari_Liquid_Glass_icon.png 200px）。
 - WebKit：Resources\icons\ 散装 PNG + CFBundleIconFiles（不写 CFBundleIconName）。Gecko：tools\release\icons\<变体>\，create-ipa.sh 用 ICON_DIR 覆盖并改 Info.plist。
+
+## v0.6 / v0.7 禁缩放
+- v0.6：JS viewport 锁 + gesture* preventDefault + 原生关 pinch、min/max zoom=1。用户反馈真机仍能双指缩放。
+- v0.7：`NoZoomWebView` 子类，`viewForZoomingInScrollView:` 返回 nil（WebKit 每次换页会把缩放重新打开，只有这层挡得住）。待真机确认。
+
+## 2026-12-07 v0.8（多代理审查 + 实现 + 复查，6 个代理）
+- **关键发现**：Info.plist 里有 `WKAppBoundDomains`、但没设 `limitsNavigationsToAppBoundDomains` 时，WebKit 拒绝所有注入脚本 / evaluateJavaScript / 消息处理器（WKErrorDomain 14）。所以 v0.2–v0.7 的 speedCSS、viewport 锁在真机上其实都没跑（日志里 viewport=无 就是这个原因）。v0.8 两个仓库都删了这个 key，**不要再加回来**。
+- 其他改动（都在 App.swift）：
+  - 启动遮罩等页面 first-contentful-paint 再撤（脚本在 `.defaultClient` 隔离世界，页面里看不到 window.webkit）；兜底 didCommit+1.5 s。
+  - 拦截规则先 lookUp 缓存（id = 规则内容校验和），不用每次启动重编；blockedHosts 去掉 intercom。
+  - speedCSS：只对 a 关长按菜单，img 保留（长按存图）；按钮类不可选中文字；touch-action:manipulation。
+  - noZoomScript 去掉 document 级非 passive touchmove（会拖慢滚动起手）；原生三层缩放锁不变。
+  - 下载：attachment / 不可显示类型 → WKDownload → 临时目录 → 分享面板（仅主窗口）。
+  - JS alert / confirm / prompt 面板补全，弹不出来时直接回调默认值。
+  - 网页进程在后台被回收：回到前台再重载；崩溃计数只算 60 秒内连续的；诊断框每次加载完成都收起。
+- 没做（需真机才能定）：键盘上方工具条、带尺寸 window.open 判定、PopupController 内下载、entitlements 加 com.apple.developer.web-browser。
+- Google 登录（claude.ai）本轮没有新的针对性修改：UA 已是 Safari UA，弹窗流程不变，仍待用户真机反馈。
+
+## Gecko 版
+- v0.1（12/05）：首次出包。引擎 run 第一次撞 6 小时上限被取消，第二次靠 sccache 缓存跑完；engine release `engine-FIREFOX_161_0_1_RELEASE-016fd872`。app workflow 约 5 分钟。
+- v0.2（12/07）：`AppMode.isEnabled` 总开关。隐藏工具栏/地址栏/标签栏（复用已有 .hidden 状态）、页面限在安全区、Gecko prefs 关缩放（apz.allow_zooming 等，走 GeckoRuntime.setDefaultPrefs）、弹窗标签右上角加关闭按钮、app 模式不显示浏览器主页。
+- Gecko 版没有模拟器测试（引擎只编了真机 arm64），全部待真机验证。若页面缩放/布局异常，先删 RuntimePreferences.swift 里 apz.allow_zooming 那一行。
