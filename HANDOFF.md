@@ -108,3 +108,12 @@
 - v0.1（12/05）：首次出包。引擎 run 第一次撞 6 小时上限被取消，第二次靠 sccache 缓存跑完；engine release `engine-FIREFOX_161_0_1_RELEASE-016fd872`。app workflow 约 5 分钟。
 - v0.2（12/07）：`AppMode.isEnabled` 总开关。隐藏工具栏/地址栏/标签栏（复用已有 .hidden 状态）、页面限在安全区、Gecko prefs 关缩放（apz.allow_zooming 等，走 GeckoRuntime.setDefaultPrefs）、弹窗标签右上角加关闭按钮、app 模式不显示浏览器主页。
 - Gecko 版没有模拟器测试（引擎只编了真机 arm64），全部待真机验证。若页面缩放/布局异常，先删 RuntimePreferences.swift 里 apz.allow_zooming 那一行。
+
+## 2026-12-07 v0.9 + 第二轮只读找茬（2 个代理）
+- WebKit：找到 1 处并已修。网页进程在后台被回收后 `webView.url` 为 nil，v0.8 的 reloadPage() 会走 startLoad() 回首页，丢掉当前对话。v0.9 改为「url 为 nil 且 backForwardList.currentItem 也为 nil 才回首页，否则 reload()」。登录各跳转、拦截名单、下载判定、注入脚本在登录页里运行等路径静态追过，没发现问题（均未真机验证）。
+- Gecko v0.2：没找到能定位到行的确凿问题。启动→首个标签、约束不累加/不冲突、布局不死循环、底部安全区、键盘上移、弹窗关闭按钮都追过。
+  **没追完、真机要先测的 4 条**：
+  1. 点会开新窗口的链接，新标签是否真的出现（AddressBarGestures.animateAutomaticTabTransition 在工具栏隐藏时的行为）。
+  2. 键盘上方会有浏览器自带的「完成」条（ActionBar .keyboardDismissal），位置是否正常。
+  3. `formhelper.autozoom`、`browser.ui.zoom.force-user-scalable` 是 Android 前端的 pref，iOS 引擎是否认。
+  4. 横屏时页面左右会伸到刘海侧（上游原有行为）。
